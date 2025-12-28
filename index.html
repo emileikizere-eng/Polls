@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anonymous Poll Creator</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Results -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Modern CSS with Variables */
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --light: #f8fafc;
+            --dark: #1e293b;
+            --gray: #64748b;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 28px;
+            color: var(--primary);
+        }
+
+        .logo h1 {
+            font-size: 28px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        nav {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: white;
+        }
+
+        /* Main Sections */
+        .section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .active-section {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Home Section */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: var(--light);
+            padding: 25px;
+            border-radius: var(--radius);
+            border-left: 5px solid var(--primary);
+        }
+
+        .feature-card i {
+            font-size: 32px;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .option-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .option-row input {
+            flex: 1;
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .btn-add {
+            background: var(--light);
+            color: var(--primary);
+        }
+
+        .btn-add:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-remove {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .btn-remove:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Poll Display */
+        .poll-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .poll-question {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+
+        .option-item {
+            background: var(--light);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option-item:hover {
+            background: #e0f2fe;
+            transform: translateX(5px);
+        }
+
+        .option-selected {
+            background: #dbeafe;
+            border: 2px solid var(--primary);
+        }
+
+        .option-checkbox {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+        }
+
+        /* Results Chart */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 30px 0;
+        }
+
+        .vote-stat {
+            display: flex;
+            justify-content: space-between;
+            background: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .vote-bar {
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 15px;
+            margin: 10px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .vote-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border-radius: 15px;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            padding-left: 15px;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* Alert & Messages */
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 5px solid var(--secondary);
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 5px solid var(--primary);
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-left: 5px solid var(--warning);
+        }
+
+        .alert-danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 5px solid var(--danger);
+        }
+
+        /* Share Link Box */
+        .share-box {
+            background: var(--light);
+            padding: 20px;
+            border-radius: var(--radius);
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .share-link {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            nav {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .option-row {
+                flex-direction: column;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 { margin-top: 20px; }
+        .mt-30 { margin-top: 30px; }
+        .mb-20 { margin-bottom: 20px; }
+        .mb-30 { margin-bottom: 30px; }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray);
+        }
+
+        .loading i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="fas fa-chart-pie"></i>
+                <h1>Anonymous Polls</h1>
+            </div>
+            <nav>
+                <button class="btn btn-secondary" onclick="showSection('home')">
+                    <i class="fas fa-home"></i> Home
+                </button>
+                <button class="btn btn-primary" onclick="showSection('create')">
+                    <i class="fas fa-plus-circle"></i> Create Poll
+                </button>
+            </nav>
+        </header>
+
+        <!-- Home Section -->
+        <section id="home" class="section active-section">
+            <h2 class="section-title">
+                <i class="fas fa-vote-yea"></i> Welcome to Anonymous Polls
+            </h2>
+            <p style="font-size: 18px; color: var(--gray); margin-bottom: 30px;">
+                Create and share polls without requiring signups. Get instant results with beautiful charts.
+            </p>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <i class="fas fa-user-secret"></i>
+                    <h3>100% Anonymous</h3>
+                    <p>No signup required. Create and vote completely anonymously.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-bolt"></i>
+                    <h3>Real-time Results</h3>
+                    <p>Watch votes come in live with instant updates.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-chart-bar"></i>
+                    <h3>Beautiful Charts</h3>
+                    <p>Visualize results with interactive charts and graphs.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-share-alt"></i>
+                    <h3>Easy Sharing</h3>
+                    <p>Share polls with a single link. Works on any device.</p>
+                </div>
+            </div>
+
+            <div class="text-center mt-30">
+                <button class="btn btn-primary" onclick="showSection('create')" style="padding: 15px 40px; font-size: 18px;">
+                    <i class="fas fa-plus-circle"></i> Create Your First Poll
+                </button>
+                <p class="mt-20" style="color: var(--gray);">
+                    <i class="fas fa-lock"></i> Your data is secure and private
+                </p>
+            </div>
+        </section>
+
+        <!-- Create Poll Section -->
+        <section id="create" class="section">
+            <h2 class="section-title">
+                <i class="fas fa-plus-circle"></i> Create New Poll
+            </h2>
+
+            <div id="create-form">
+                <div class="form-group">
+                    <label for="pollQuestion">
+                        <i class="fas fa-question-circle"></i> Your Question *
+                    </label>
+                    <input type="text" id="pollQuestion" placeholder="e.g., What's your favorite programming language?" maxlength="200">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-list-ul"></i> Options (Minimum 2) *
+                    </label>
+                    <div id="options-container">
+                        <div class="option-row">
+                            <input type="text" class="poll-option" placeholder="Option 1" maxlength="100">
+                            <button class="btn-icon btn-remove" onclick="removeOption(this)" disabled>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        <div class="option-row">
+                            <input type="text" class="poll-option" placeholder="Option 2" maxlength="100">
+                            <button class="btn-icon btn-remove" onclick="removeOption(this)" disabled>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" onclick="addOption()">
+                        <i class="fas fa-plus"></i> Add Option
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-clock"></i> Poll Duration
+                    </label>
+                    <select id="pollDuration">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>1 Day</option>
+                        <option value="168">1 Week</option>
+                        <option value="720">30 Days</option>
+                        <option value="0">Never Expire</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="allowMultiple">
+                        Allow multiple selections
+                    </label>
+                </div>
+
+                <button class="btn btn-primary" onclick="createPoll()" style="width: 100%; padding: 16px; font-size: 18px;">
+                    <i class="fas fa-rocket"></i> Create Poll
+                </button>
+
+                <p class="text-center mt-20" style="color: var(--gray);">
+                    <i class="fas fa-info-circle"></i> No signup required. Your poll will be automatically deleted after expiry.
+                </p>
+            </div>
+
+            <!-- Success Message (Hidden by default) -->
+            <div id="poll-created" class="hidden">
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle fa-2x"></i>
+                    <div>
+                        <h3>Poll Created Successfully!</h3>
+                        <p>Share the link below to start collecting votes:</p>
+                    </div>
+                </div>
+
+                <div class="share-box">
+                    <input type="text" id="pollLink" class="share-link" readonly>
+                    <button class="btn btn-primary" onclick="copyPollLink()">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+
+                <div class="text-center mt-30">
+                    <button class="btn btn-secondary" onclick="viewPoll()">
+                        <i class="fas fa-eye"></i> View Poll
+                    </button>
+                    <button class="btn" onclick="createAnother()" style="background: #e2e8f0; margin-left: 10px;">
+                        <i class="fas fa-plus"></i> Create Another
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- View Poll Section -->
+        <section id="view-poll" class="section">
+            <div id="poll-loading" class="loading">
+                <i class="fas fa-spinner"></i>
+                <p>Loading poll...</p>
+            </div>
+
+            <div id="poll-content" class="hidden">
+                <div class="poll-card">
+                    <h2 id="view-question" class="poll-question"></h2>
+                    
+                    <div id="vote-options"></div>
+                    
+                    <div class="mt-20">
+                        <button class="btn btn-primary" onclick="submitVote()" style="width: 100%; padding: 15px;">
+                            <i class="fas fa-paper-plane"></i> Submit Vote
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div id="results-section" class="hidden">
+                    <h3 class="section-title">
+                        <i class="fas fa-chart-bar"></i> Live Results
+                    </h3>
+                    
+                    <div id="results-chart" class="chart-container">
+                        <canvas id="voteChart"></canvas>
+                    </div>
+                    
+                    <div id="results-list"></div>
+                    
+                    <div class="share-box mt-30">
+                        <input type="text" id="sharePollLink" class="share-link" readonly>
+                        <button class="btn btn-primary" onclick="copyShareLink()">
+                            <i class="fas fa-share-alt"></i> Share
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="poll-error" class="hidden">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <h3>Poll Not Found</h3>
+                        <p>The poll you're looking for doesn't exist or has expired.</p>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" onclick="showSection('home')">
+                    <i class="fas fa-home"></i> Back to Home
+                </button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>
+                <i class="fas fa-code"></i> Built with Supabase & Chart.js | 
+                <i class="fas fa-shield-alt"></i> 100% Anonymous | 
+                <i class="fas fa-heart" style="color: #ef4444;"></i> No Signup Required
+            </p>
+            <p class="mt-20">
+                <a href="#" onclick="showSection('create')" style="color: var(--primary); text-decoration: none;">
+                    Create Poll
+                </a> | 
+                <a href="#" onclick="showSection('home')" style="color: var(--primary); text-decoration: none;">
+                    Home
+                </a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // =================== CONFIGURATION ===================
+        // REPLACE THESE WITH YOUR SUPABASE PROJECT DETAILS
+        const SUPABASE_URL = 'https://llhxunijdaffclpbsatq.supabase.co'; // e.g., https://abcdefghijklmnop.supabase.co
+        const SUPABASE_KEY = 'sb_publishable_gb5GF736-S_wvBvPmANE6g_Znk4FljI'; // Your anon/public key
+        
+        // Example (replace with yours):
+        // const SUPABASE_URL = 'https://xyzcompany.supabase.co';
+        // const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+
+        // =================== GLOBAL VARIABLES ===================
+        let currentPollId = null;
+        let currentChart = null;
+
+        // =================== SECTION MANAGEMENT ===================
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active-section');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active-section');
+            
+            // Update URL for poll view
+            if (sectionId === 'view-poll' && currentPollId) {
+                window.history.pushState({}, '', `?poll=${currentPollId}`);
+            } else if (sectionId === 'home') {
+                window.history.pushState({}, '', '/');
+            }
+        }
+
+        // =================== POLL CREATION ===================
+        function addOption() {
+            const container = document.getElementById('options-container');
+            const optionCount = container.children.length;
+            
+            if (optionCount >= 10) {
+                alert('Maximum 10 options allowed');
+                return;
+            }
+            
+            const newOption = document.createElement('div');
+            newOption.className = 'option-row';
+            newOption.innerHTML = `
+                <input type="text" class="poll-option" placeholder="Option ${optionCount + 1}" maxlength="100">
+                <button class="btn-icon btn-remove" onclick="removeOption(this)">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(newOption);
+        }
+
+        function removeOption(button) {
+            const container = document.getElementById('options-container');
+            if (container.children.length > 2) {
+                button.parentElement.remove();
+            }
+        }
+
+        function generatePollId() {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let id = '';
+            for (let i = 0; i < 8; i++) {
+                id += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return id;
+        }
+
+        async function createPoll() {
+            // Get poll data
+            const question = document.getElementById('pollQuestion').value.trim();
+            const options = Array.from(document.querySelectorAll('.poll-option'))
+                .map(input => input.value.trim())
+                .filter(opt => opt.length > 0);
+            const duration = parseInt(document.getElementById('pollDuration').value);
+            const allowMultiple = document.getElementById('allowMultiple').checked;
+
+            // Validation
+            if (!question) {
+                showAlert('Please enter a question', 'warning');
+                return;
+            }
+            
+            if (options.length < 2) {
+                showAlert('Please add at least 2 options', 'warning');
+                return;
+            }
+
+            // Generate poll ID
+            const pollId = generatePollId();
+            
+            // Calculate expiry
+            let expiresAt = null;
+            if (duration > 0) {
+                const now = new Date();
+                now.setHours(now.getHours() + duration);
+                expiresAt = now.toISOString();
+            }
+
+            // Create poll object
+            const pollData = {
+                id: pollId,
+                question: question,
+                options: options,
+                expires_at: expiresAt,
+                allow_multiple: allowMultiple,
+                show_results: true,
+                is_active: true
+            };
+
+            // Show loading
+            showAlert('Creating your poll...', 'info');
+
+            try {
+                // Insert into Supabase
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/polls`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    },
+                    body: JSON.stringify(pollData)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to create poll');
+                }
+
+                // Show success
+                currentPollId = pollId;
+                const pollLink = `${window.location.origin}${window.location.pathname}?poll=${pollId}`;
+                
+                document.getElementById('pollLink').value = pollLink;
+                document.getElementById('sharePollLink').value = pollLink;
+                
+                // Show success section
+                document.getElementById('create-form').classList.add('hidden');
+                document.getElementById('poll-created').classList.remove('hidden');
+                
+                showAlert('Poll created successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Failed to create poll. Please try again.', 'danger');
+            }
+        }
+
+        function copyPollLink() {
+            const linkInput = document.getElementById('pollLink');
+            linkInput.select();
+            navigator.clipboard.writeText(linkInput.value);
+            showAlert('Link copied to clipboard!', 'success');
+        }
+
+        function copyShareLink() {
+            const linkInput = document.getElementById('sharePollLink');
+            linkInput.select();
+            navigator.clipboard.writeText(linkInput.value);
+            showAlert('Link copied to clipboard!', 'success');
+        }
+
+        function viewPoll() {
+            loadPoll(currentPollId);
+            showSection('view-poll');
+        }
+
+        function createAnother() {
+            // Reset form
+            document.getElementById('pollQuestion').value = '';
+            document.querySelectorAll('.poll-option').forEach((input, index) => {
+                if (index < 2) {
+                    input.value = '';
+                } else {
+                    input.parentElement.remove();
+                }
+            });
+            
+            // Reset to 2 options
+            const container = document.getElementById('options-container');
+            while (container.children.length > 2) {
+                container.lastChild.remove();
+            }
+            
+            document.getElementById('pollDuration').value = '24';
+            document.getElementById('allowMultiple').checked = false;
+            
+            // Show form again
+            document.getElementById('create-form').classList.remove('hidden');
+            document.getElementById('poll-created').classList.add('hidden');
+        }
+
+        // =================== POLL VIEWING & VOTING ===================
+        async function loadPoll(pollId) {
+            if (!pollId) return;
+            
+            document.getElementById('poll-loading').classList.remove('hidden');
+            document.getElementById('poll-content').classList.add('hidden');
+            document.getElementById('poll-error').classList.add('hidden');
+            
+            try {
+                // Fetch poll from Supabase
+                const response = await fetch(
+                    `${SUPABASE_URL}/rest/v1/polls?id=eq.${pollId}&select=*`,
+                    {
+                        headers: {
+                            'apikey': SUPABASE_KEY,
+                            'Authorization': `Bearer ${SUPABASE_KEY}`
+                        }
+                    }
+                );
+                
+                if (!response.ok) throw new Error('Failed to fetch poll');
+                
+                const polls = await response.json();
+                
+                if (!polls || polls.length === 0) {
+                    throw new Error('Poll not found');
+                }
+                
+                const poll = polls[0];
+                
+                // Check if poll is expired
+                if (poll.expires_at && new Date(poll.expires_at) < new Date()) {
+                    throw new Error('Poll has expired');
+                }
+                
+                // Display poll
+                document.getElementById('view-question').textContent = poll.question;
+                
+                // Create options
+                const optionsContainer = document.getElementById('vote-options');
+                optionsContainer.innerHTML = '';
+                
+                poll.options.forEach((option, index) => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'option-item';
+                    optionDiv.innerHTML = `
+                        <input type="${poll.allow_multiple ? 'checkbox' : 'radio'}" 
+                               class="option-checkbox" 
+                               name="poll-option" 
+                               value="${index}"
+                               onchange="toggleOption(this, ${poll.allow_multiple})">
+                        <span>${option}</span>
+                    `;
+                    optionsContainer.appendChild(optionDiv);
+                });
+                
+                // Check if user has already voted
+                const hasVoted = localStorage.getItem(`voted_${pollId}`);
+                if (hasVoted) {
+                    showResults(pollId);
+                }
+                
+                // Show content
+                document.getElementById('poll-loading').classList.add('hidden');
+                document.getElementById('poll-content').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Error loading poll:', error);
+                document.getElementById('poll-loading').classList.add('hidden');
+                document.getElementById('poll-error').classList.remove('hidden');
+            }
+        }
+
+        function toggleOption(checkbox, allowMultiple) {
+            const optionDiv = checkbox.closest('.option-item');
+            
+            if (allowMultiple) {
+                // For checkboxes
+                optionDiv.classList.toggle('option-selected', checkbox.checked);
+            } else {
+                // For radio buttons
+                document.querySelectorAll('.option-item').forEach(div => {
+                    div.classList.remove('option-selected');
+                });
+                optionDiv.classList.add('option-selected');
+                
+                // Uncheck other radio buttons
+                document.querySelectorAll('input[name="poll-option"]').forEach(input => {
+                    if (input !== checkbox) {
+                        input.checked = false;
+                    }
+                });
+            }
+        }
+
+        async function submitVote() {
+            if (!currentPollId) return;
+            
+            // Get selected options
+            const selectedOptions = Array.from(
+                document.querySelectorAll('.option-checkbox:checked')
+            ).map(input => parseInt(input.value));
+            
+            if (selectedOptions.length === 0) {
+                showAlert('Please select at least one option', 'warning');
+                return;
+            }
+            
+            // Get poll to check if multiple votes allowed
+            const pollResponse = await fetch(
+                `${SUPABASE_URL}/rest/v1/polls?id=eq.${currentPollId}`,
+                {
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                }
+            );
+            
+            const polls = await pollResponse.json();
+            const poll = polls[0];
+            
+            if (!poll.allow_multiple && selectedOptions.length > 1) {
+                showAlert('This poll only allows single selection', 'warning');
+                return;
+            }
+            
+            // Generate voter hash (anonymous)
+            const voterHash = `voter_${Math.random().toString(36).substr(2, 9)}`;
+            
+            // Submit votes
+            try {
+                const votes = selectedOptions.map(optionIndex => ({
+                    poll_id: currentPollId,
+                    option_index: optionIndex,
+                    voter_hash: voterHash
+                }));
+                
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/votes`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    },
+                    body: JSON.stringify(votes)
+                });
+                
+                if (!response.ok) throw new Error('Failed to submit vote');
+                
+                // Mark as voted in localStorage
+                localStorage.setItem(`voted_${currentPollId}`, 'true');
+                
+                showAlert('Vote submitted successfully!', 'success');
+                showResults(currentPollId);
+                
+            } catch (error) {
+                console.error('Error submitting vote:', error);
+                showAlert('Failed to submit vote. Please try again.', 'danger');
+            }
+        }
+
+        async function showResults(pollId) {
+            try {
+                // Fetch results using the function we created
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_poll_results`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    },
+                    body: JSON.stringify({ poll_id_param: pollId })
+                });
+                
+                if (!response.ok) throw new Error('Failed to fetch results');
+                
+                const results = await response.json();
+                
+                // Display chart
+                displayChart(results);
+                
+                // Display results list
+                const resultsList = document.getElementById('results-list');
+                resultsList.innerHTML = '';
+                
+                let totalVotes = 0;
+                results.forEach(item => {
+                    totalVotes += item.vote_count;
+                });
+                
+                results.forEach(item => {
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = 'vote-stat';
+                    resultDiv.innerHTML = `
+                        <span>${item.option_text}</span>
+                        <span>${item.vote_count} votes (${item.percentage}%)</span>
+                    `;
+                    
+                    const barDiv = document.createElement('div');
+                    barDiv.className = 'vote-bar';
+                    barDiv.innerHTML = `
+                        <div class="vote-fill" style="width: ${item.percentage}%">
+                            ${item.percentage}%
+                        </div>
+                    `;
+                    
+                    resultsList.appendChild(resultDiv);
+                    resultsList.appendChild(barDiv);
+                });
+                
+                // Show total votes
+                const totalDiv = document.createElement('div');
+                totalDiv.className = 'alert alert-info';
+                totalDiv.innerHTML = `
+                    <i class="fas fa-users"></i>
+                    <div>
+                        <strong>Total Votes:</strong> ${totalVotes}
+                    </div>
+                `;
+                resultsList.prepend(totalDiv);
+                
+                // Show results section
+                document.getElementById('results-section').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Error fetching results:', error);
+                showAlert('Could not load results', 'warning');
+            }
+        }
+
+        function displayChart(results) {
+            const ctx = document.getElementById('voteChart').getContext('2d');
+            
+            // Destroy previous chart if exists
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            
+            const labels = results.map(r => r.option_text);
+            const data = results.map(r => r.vote_count);
+            const percentages = results.map(r => r.percentage);
+            const colors = generateColors(results.length);
+            
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Votes',
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: colors.map(c => c.replace('0.8', '1')),
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    return `${context.parsed.y} votes (${percentages[index]}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateColors(count) {
+            const colors = [];
+            const hueStep = 360 / count;
+            
+            for (let i = 0; i < count; i++) {
+                const hue = i * hueStep;
+                colors.push(`hsla(${hue}, 70%, 60%, 0.8)`);
+            }
+            
+            return colors;
+        }
+
+        // =================== UTILITY FUNCTIONS ===================
+        function showAlert(message, type = 'info') {
+            // Create alert element
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 
+                                  type === 'warning' ? 'exclamation-triangle' : 
+                                  type === 'danger' ? 'exclamation-circle' : 
+                                  'info-circle'}"></i>
+                <div>${message}</div>
+            `;
+            
+            // Add to top of container
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        // =================== INITIALIZATION ===================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check for poll in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const pollId = urlParams.get('poll');
+            
+            if (pollId) {
+                currentPollId = pollId;
+                loadPoll(pollId);
+                showSection('view-poll');
+            }
+            
+            // Handle browser back/forward
+            window.addEventListener('popstate', function() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const pollId = urlParams.get('poll');
+                
+                if (pollId) {
+                    currentPollId = pollId;
+                    loadPoll(pollId);
+                    showSection('view-poll');
+                } else {
+                    showSection('home');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
